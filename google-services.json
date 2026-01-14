@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "791285584324",
+    "project_id": "bgmi-gfx-tool-345ae",
+    "storage_bucket": "bgmi-gfx-tool-345ae.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:791285584324:android:a7e0ac534ab1785be95491",
+        "android_client_info": {
+          "package_name": "com.bgmiprotool.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBeZsY1By9i4wTT26_OqzX5_nFjqXC35oE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
