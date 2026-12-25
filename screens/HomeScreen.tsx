@@ -4,15 +4,12 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Dimensions,
   Text,
 } from 'react-native';
-import { Button } from 'react-native-elements';
+import { Button } from 'react-native-paper';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation } from '@react-navigation/native';
 import { useStore } from '../store/useStore';
-
-const { width } = Dimensions.get('window');
 
 const HomeScreen = () => {
   const navigation = useNavigation();
@@ -22,21 +19,21 @@ const HomeScreen = () => {
   const features = [
     {
       title: 'AI Sensitivity Generator',
-      description: 'Get personalized sensitivity settings powered by AI',
+      description: 'Settings for your device and playstyle',
       icon: 'brain',
       screen: 'Sensitivity',
       color: '#ff6b35',
     },
     {
       title: 'GFX Tool',
-      description: 'Unlock ultra graphics and 90/120 FPS',
+      description: 'Plan your graphics and frame rate settings',
       icon: 'image-filter-hdr',
       screen: 'GFX',
       color: '#4ecdc4',
     },
     {
-      title: 'Pro Settings',
-      description: 'Copy settings from professional players',
+      title: 'Sample Presets',
+      description: 'Example presets to start from',
       icon: 'star',
       screen: 'Pro Settings',
       color: '#f7b731',
@@ -45,16 +42,9 @@ const HomeScreen = () => {
       title: 'Weapon Combos',
       description: 'Best weapon combinations for every situation',
       icon: 'sword-cross',
-      screen: 'Home',
+      screen: 'Weapon Combos',
       color: '#5f27cd',
     },
-  ];
-
-  const stats = [
-    { label: 'Active Users', value: '50K+', icon: 'account-group' },
-    { label: 'Settings Generated', value: '100K+', icon: 'cog' },
-    { label: 'Pro Players', value: '20+', icon: 'star' },
-    { label: 'Avg Rating', value: '4.8', icon: 'star-half-full' },
   ];
 
   const tips = [
@@ -79,17 +69,6 @@ const HomeScreen = () => {
             Hello, {userProfile.username}! 👋
           </Text>
         )}
-      </View>
-
-      {/* Stats Section */}
-      <View style={styles.statsContainer}>
-        {stats.map((stat, index) => (
-          <View key={index} style={[styles.statCard, { backgroundColor: darkMode ? '#2a2a2a' : '#f5f5f5' }]}>
-            <Icon name={stat.icon} size={24} color="#ff6b35" />
-            <Text style={[styles.statValue, { color: darkMode ? '#fff' : '#000' }]}>{stat.value}</Text>
-            <Text style={[styles.statLabel, { color: darkMode ? '#aaa' : '#666' }]}>{stat.label}</Text>
-          </View>
-        ))}
       </View>
 
       {/* Features Section */}
@@ -140,11 +119,14 @@ const HomeScreen = () => {
             Generate your personalized sensitivity settings now!
           </Text>
           <Button
-            title="Get Started"
+            mode="contained"
             onPress={() => navigation.navigate('Sensitivity' as never)}
-            buttonStyle={styles.ctaButton}
-            titleStyle={styles.ctaButtonText}
-          />
+            buttonColor="#ffffff"
+            textColor="#ff6b35"
+            style={styles.ctaButton}
+          >
+            Get Started
+          </Button>
         </View>
       </View>
     </ScrollView>
@@ -175,29 +157,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginTop: 10,
     fontWeight: '500',
-  },
-  statsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-around',
-    paddingHorizontal: 10,
-    marginBottom: 20,
-  },
-  statCard: {
-    width: (width - 40) / 2,
-    padding: 15,
-    margin: 5,
-    alignItems: 'center',
-    borderRadius: 10,
-  },
-  statValue: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginTop: 5,
-  },
-  statLabel: {
-    fontSize: 12,
-    marginTop: 3,
   },
   section: {
     padding: 15,
@@ -270,12 +229,7 @@ const styles = StyleSheet.create({
   },
   ctaButton: {
     marginTop: 10,
-    backgroundColor: 'white',
     borderRadius: 8,
-  },
-  ctaButtonText: {
-    color: '#ff6b35',
-    fontWeight: 'bold',
   },
 });
 

@@ -15,12 +15,21 @@ import {
   useTheme,
   Surface,
   Divider,
+  Button,
 } from 'react-native-paper';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { proPlayerSettings, getProPlayerList } from '../data/proPlayerSettings';
 import { ProPlayerSettings } from '../types';
 import * as Clipboard from 'expo-clipboard';
-import { Alert } from 'react-native';
+import { notify } from '../utils/notify';
+
+const formatPreset = (player: ProPlayerSettings): string =>
+  [
+    `${player.name} (unverified sample preset)`,
+    `Camera ${player.camera_sensitivity}, ADS ${player.ADS_sensitivity}, Gyroscope ${player.gyroScope}`,
+    `ADS: Red Dot ${player.ADS_red_dot}, 2x ${player.ADS_2x}, 3x ${player.ADS_3x}, 4x ${player.ADS_4x}, 6x ${player.ADS_6x}, 8x ${player.ADS_8x}`,
+    `Gyro: Red Dot ${player.gyro_red_dot}, 2x ${player.gyro_2x}, 3x ${player.gyro_3x}, 4x ${player.gyro_4x}, 6x ${player.gyro_6x}, 8x ${player.gyro_8x}`,
+  ].join('\n');
 
 const ProSettingsScreen = () => {
   const theme = useTheme();
@@ -47,9 +56,9 @@ const ProSettingsScreen = () => {
     setSelectedPlayer(proPlayerSettings[name]);
   };
 
-  const handleCopyCode = async (code: string) => {
-    await Clipboard.setStringAsync(code);
-    Alert.alert('Copied!', 'Sensitivity code copied to clipboard');
+  const handleCopyPreset = async (player: ProPlayerSettings) => {
+    await Clipboard.setStringAsync(formatPreset(player));
+    notify('Copied!', 'Preset values copied to clipboard');
   };
 
   const renderPlayerCard = (name: string) => {
@@ -99,18 +108,15 @@ const ProSettingsScreen = () => {
           <Title style={styles.detailTitle}>{player.name}</Title>
         </View>
 
-        {/* Sensitivity Code */}
-        <Surface style={styles.codeCard} elevation={2}>
-          <Text style={styles.codeLabel}>Sensitivity Code</Text>
-          <Text style={styles.codeText}>{player.sensitivityCode}</Text>
-          <TouchableOpacity
-            style={styles.copyButton}
-            onPress={() => handleCopyCode(player.sensitivityCode)}
-          >
-            <Icon name="content-copy" size={20} color="#fff" />
-            <Text style={styles.copyButtonText}>Copy Code</Text>
-          </TouchableOpacity>
-        </Surface>
+        <Button
+          mode="contained"
+          icon="content-copy"
+          buttonColor="#ff6b35"
+          style={styles.copyButton}
+          onPress={() => handleCopyPreset(player)}
+        >
+          Copy Values
+        </Button>
 
         {/* Basic Settings */}
         <Text style={styles.sectionTitle}>Basic Settings</Text>
@@ -210,9 +216,10 @@ const ProSettingsScreen = () => {
   return (
     <ScrollView style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <View style={styles.header}>
-        <Title style={styles.title}>Pro Player Settings</Title>
+        <Title style={styles.title}>Sample Presets</Title>
         <Paragraph style={styles.subtitle}>
-          Copy settings from top professional players
+          Example values listed under well-known player names. They are not
+          verified or endorsed by those players.
         </Paragraph>
       </View>
 
@@ -369,35 +376,8 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
   },
-  codeCard: {
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 20,
-    backgroundColor: '#f5f5f5',
-  },
-  codeLabel: {
-    fontSize: 12,
-    opacity: 0.7,
-    marginBottom: 5,
-  },
-  codeText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#ff6b35',
-    marginBottom: 10,
-  },
   copyButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#ff6b35',
-    padding: 10,
-    borderRadius: 8,
-  },
-  copyButtonText: {
-    color: '#fff',
-    marginLeft: 8,
-    fontWeight: '600',
+    marginBottom: 10,
   },
   sectionTitle: {
     fontSize: 16,

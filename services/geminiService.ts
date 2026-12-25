@@ -1,9 +1,15 @@
-// Gemini AI Service for Sensitivity Generation
+// Gemini AI service for sensitivity generation.
+//
+// EXPO_PUBLIC_* values are copied into the JavaScript bundle, so anyone holding
+// the app can read the key. Only set it for local development or a personal
+// build. A published app should call a server that holds the key instead.
 import axios from 'axios';
 import { SensitivitySettings } from '../types';
 
-const GEMINI_API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY || 'YOUR_API_KEY_HERE';
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent';
+const DEFAULT_MODEL = 'gemini-3.8-flash';
+const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+const MAX_VALUE = 300;
+const TIMEOUT_MS = 30_000;
 
 interface GenerateSensitivityRequest {
   deviceType: string;
@@ -11,14 +17,70 @@ interface GenerateSensitivityRequest {
   controlSetup: string;
   playstyle: string;
   gyroscopeEnabled: boolean;
-  currentSensitivity?: SensitivitySettings;
   additionalInfo?: string;
 }
 
+export interface GeneratedSensitivity {
+  settings: SensitivitySettings;
+  explanation: string;
+  tips: string[];
+}
+
+export const isAiConfigured = (): boolean => Boolean(process.env.EXPO_PUBLIC_GEMINI_API_KEY);
+
+const SCOPES = ['noScope', 'redDot', 'twoX', 'threeX', 'fourX', 'sixX', 'eightX'] as const;
+
+// The model can return anything, so every number is checked before the UI reads it.
+const readValues = <K extends string>(
+  section: unknown,
+  keys: readonly K[]
+): Record<K, number> => {
+  const source = (section ?? {}) as Record<string, unknown>;
+  const values = {} as Record<K, number>;
+  for (const key of keys) {
+    const value = source[key];
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+      throw new Error(`AI reply has no usable value for "${key}"`);
+    }
+    values[key] = Math.min(MAX_VALUE, Math.round(value));
+  }
+  return values;
+};
+
+export const parseSensitivityReply = (
+  text: string,
+  gyroscopeEnabled: boolean
+): GeneratedSensitivity => {
+  // The reply may be wrapped in a Markdown code block.
+  const json = text.match(/\{[\s\S]*\}/)?.[0] ?? text;
+  const reply = JSON.parse(json);
+
+  return {
+    settings: {
+      camera: readValues(reply?.settings?.camera, ['freeLook', ...SCOPES]),
+      adsCamera: readValues(reply?.settings?.adsCamera, SCOPES),
+      gyroscope: {
+        ...readValues(reply?.settings?.gyroscope, SCOPES),
+        enabled: gyroscopeEnabled,
+      },
+    },
+    explanation: typeof reply?.explanation === 'string' ? reply.explanation : '',
+    tips: Array.isArray(reply?.tips)
+      ? reply.tips.filter((tip: unknown): tip is string => typeof tip === 'string')
+      : [],
+  };
+};
+
 export const generateSensitivity = async (
   request: GenerateSensitivityRequest
-): Promise<{ settings: SensitivitySettings; explanation: string; tips: string[] }> => {
-  const prompt = `You are an expert BGMI/PUBG Mobile sensitivity advisor. Generate optimal sensitivity settings based on the following player profile:
+): Promise<GeneratedSensitivity> => {
+  const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('AI mode is not configured');
+  }
+  const model = process.env.EXPO_PUBLIC_GEMINI_MODEL || DEFAULT_MODEL;
+
+  const prompt = `You are an expert BGMI/PUBG Mobile sensitivity advisor. Generate sensitivity settings for this player:
 
 Device Type: ${request.deviceType}
 Device Model: ${request.deviceModel}
@@ -27,116 +89,36 @@ Playstyle: ${request.playstyle}
 Gyroscope: ${request.gyroscopeEnabled ? 'Enabled' : 'Disabled'}
 ${request.additionalInfo ? `Additional Info: ${request.additionalInfo}` : ''}
 
-Please provide:
-1. Complete sensitivity settings (camera, ADS, gyroscope) with values between 0-300%
-2. Detailed explanation of why these settings work for this profile
-3. 5-7 practical tips for using these settings effectively
-
-Format your response as JSON with this structure:
+Every value is a percentage between 0 and ${MAX_VALUE}. Always include all three sections.
+Reply with JSON only, in this shape:
 {
   "settings": {
-    "camera": {
-      "freeLook": number,
-      "noScope": number,
-      "redDot": number,
-      "twoX": number,
-      "threeX": number,
-      "fourX": number,
-      "sixX": number,
-      "eightX": number
-    },
-    "adsCamera": {
-      "noScope": number,
-      "redDot": number,
-      "twoX": number,
-      "threeX": number,
-      "fourX": number,
-      "sixX": number,
-      "eightX": number
-    },
-    "gyroscope": {
-      "enabled": boolean,
-      "noScope": number,
-      "redDot": number,
-      "twoX": number,
-      "threeX": number,
-      "fourX": number,
-      "sixX": number,
-      "eightX": number
-    }
+    "camera": { "freeLook": 0, "noScope": 0, "redDot": 0, "twoX": 0, "threeX": 0, "fourX": 0, "sixX": 0, "eightX": 0 },
+    "adsCamera": { "noScope": 0, "redDot": 0, "twoX": 0, "threeX": 0, "fourX": 0, "sixX": 0, "eightX": 0 },
+    "gyroscope": { "noScope": 0, "redDot": 0, "twoX": 0, "threeX": 0, "fourX": 0, "sixX": 0, "eightX": 0 }
   },
-  "explanation": "detailed explanation here",
-  "tips": ["tip1", "tip2", "tip3", "tip4", "tip5"]
+  "explanation": "why these settings suit this player",
+  "tips": ["5 short practical tips"]
 }`;
 
-  try {
-    const response = await axios.post(
-      `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
-      {
-        contents: [{
-          parts: [{ text: prompt }]
-        }],
-        generationConfig: {
-          temperature: 0.7,
-          topK: 40,
-          topP: 0.95,
-          maxOutputTokens: 2048,
-        }
-      },
-      {
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      }
-    );
+  const response = await axios.post(
+    `${API_BASE}/${model}:generateContent`,
+    {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json' },
+    },
+    {
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      timeout: TIMEOUT_MS,
+    }
+  );
 
-    const text = response.data.candidates[0].content.parts[0].text;
+  const parts: { text?: string; thought?: boolean }[] =
+    response.data?.candidates?.[0]?.content?.parts ?? [];
+  const text = parts
+    .filter((part) => !part.thought)
+    .map((part) => part.text ?? '')
+    .join('');
 
-    // Extract JSON from markdown code blocks if present
-    const jsonMatch = text.match(/```json\n([\s\S]*?)\n```/) || text.match(/\{[\s\S]*\}/);
-    const jsonText = jsonMatch ? (jsonMatch[1] || jsonMatch[0]) : text;
-
-    const result = JSON.parse(jsonText);
-
-    return {
-      settings: result.settings,
-      explanation: result.explanation,
-      tips: result.tips
-    };
-  } catch (error) {
-    console.error('Error generating sensitivity:', error);
-    throw new Error('Failed to generate sensitivity settings. Please try again.');
-  }
-};
-
-export const analyzeSensitivity = async (
-  currentSettings: SensitivitySettings,
-  deviceInfo: string
-): Promise<string> => {
-  const prompt = `Analyze these BGMI sensitivity settings and provide recommendations for improvement:
-
-Settings: ${JSON.stringify(currentSettings)}
-Device: ${deviceInfo}
-
-Provide a detailed analysis covering:
-1. Overall balance of the settings
-2. Potential issues or inconsistencies
-3. Specific recommendations for improvement
-4. How these settings compare to pro player standards`;
-
-  try {
-    const response = await axios.post(
-      `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
-      {
-        contents: [{
-          parts: [{ text: prompt }]
-        }]
-      }
-    );
-
-    return response.data.candidates[0].content.parts[0].text;
-  } catch (error) {
-    console.error('Error analyzing sensitivity:', error);
-    throw new Error('Failed to analyze settings.');
-  }
+  return parseSensitivityReply(text, request.gyroscopeEnabled);
 };

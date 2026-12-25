@@ -34,7 +34,6 @@ export interface SensitivitySettings {
 
 export interface ProPlayerSettings {
   name: string;
-  sensitivityCode: string;
   camera_sensitivity: string;
   ADS_sensitivity: string;
   gyroScope: string;
