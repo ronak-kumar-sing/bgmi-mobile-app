@@ -3,8 +3,6 @@ import {
   View,
   ScrollView,
   StyleSheet,
-  Alert,
-  Platform,
   Modal,
 } from 'react-native';
 import {
@@ -22,12 +20,13 @@ import {
   IconButton,
 } from 'react-native-paper';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { generateSensitivity } from '../services/geminiService';
-import { autoGenerateSensitivity, generateSensitivityCode } from '../services/autoSensitivityService';
+import { generateSensitivity, isAiConfigured } from '../services/geminiService';
+import { autoGenerateSensitivity } from '../services/autoSensitivityService';
 import { useStore } from '../store/useStore';
 import { SensitivitySettings } from '../types';
 import * as Device from 'expo-device';
 import ApplySettingsGuide from '../components/ApplySettingsGuide';
+import { notify } from '../utils/notify';
 
 const SensitivityScreen = () => {
   const theme = useTheme();
@@ -44,8 +43,8 @@ const SensitivityScreen = () => {
   const [generatedSettings, setGeneratedSettings] = useState<SensitivitySettings | null>(null);
   const [explanation, setExplanation] = useState('');
   const [tips, setTips] = useState<string[]>([]);
-  const [useAI, setUseAI] = useState(true);
-  const [sensitivityCode, setSensitivityCode] = useState('');
+  const aiAvailable = isAiConfigured();
+  const [useAI, setUseAI] = useState(aiAvailable);
   const [detectedDevice, setDetectedDevice] = useState<string | null>(null);
   const [showApplyGuide, setShowApplyGuide] = useState(false);
 
@@ -65,73 +64,57 @@ const SensitivityScreen = () => {
     }
   }, []);
 
+  const showResult = (settings: SensitivitySettings, text: string, newTips: string[]) => {
+    setGeneratedSettings(settings);
+    setExplanation(text);
+    setTips(newTips);
+    setCurrentSensitivity(settings);
+  };
+
+  const generateOffline = () =>
+    autoGenerateSensitivity(
+      deviceModel,
+      deviceType,
+      controlSetup,
+      playstyle,
+      Boolean(gyroscopeEnabled)
+    );
+
   const handleGenerate = async () => {
     if (!deviceModel.trim()) {
-      Alert.alert('Error', 'Please enter your device model');
+      notify('Error', 'Please enter your device model');
       return;
     }
 
     setIsGenerating(true);
     try {
       if (useAI) {
-        // Use AI (Gemini) for generation
-        const result = await generateSensitivity({
-          deviceType,
-          deviceModel,
-          controlSetup,
-          playstyle,
-          gyroscopeEnabled: Boolean(gyroscopeEnabled),
-          additionalInfo,
-        });
-
-        setGeneratedSettings(result.settings);
-        setExplanation(result.explanation);
-        setTips(result.tips);
-        setCurrentSensitivity(result.settings);
-        setSensitivityCode(generateSensitivityCode(result.settings));
-      } else {
-        // Use local auto-generation (offline mode)
-        const result = autoGenerateSensitivity(
-          deviceModel,
-          deviceType,
-          controlSetup,
-          playstyle,
-          Boolean(gyroscopeEnabled)
-        );
-
-        setGeneratedSettings(result.settings);
-        setExplanation(`Settings optimized for ${result.deviceInfo.name} (${result.deviceInfo.processor} processor, ${result.deviceInfo.screenSize} screen, ${result.deviceInfo.refreshRate}Hz display)`);
-        setTips(result.tips);
-        setCurrentSensitivity(result.settings);
-        setSensitivityCode(generateSensitivityCode(result.settings));
-      }
-
-      Alert.alert('Success', 'Sensitivity settings generated successfully!');
-    } catch (error) {
-      // Fallback to offline mode if AI fails
-      if (useAI) {
         try {
-          const result = autoGenerateSensitivity(
-            deviceModel,
+          const result = await generateSensitivity({
             deviceType,
+            deviceModel,
             controlSetup,
             playstyle,
-            Boolean(gyroscopeEnabled)
-          );
-          setGeneratedSettings(result.settings);
-          setExplanation(`[Offline Mode] Settings optimized for ${result.deviceInfo.name}`);
-          setTips([...result.tips, '⚠️ Generated offline due to API error']);
-          setCurrentSensitivity(result.settings);
-          setSensitivityCode(generateSensitivityCode(result.settings));
-          Alert.alert('Success', 'Generated using offline mode (AI unavailable)');
-        } catch (offlineError) {
-          Alert.alert('Error', 'Failed to generate settings. Please try again.');
-          console.error(offlineError);
+            gyroscopeEnabled: Boolean(gyroscopeEnabled),
+            additionalInfo,
+          });
+          showResult(result.settings, result.explanation, result.tips);
+          notify('Success', 'Sensitivity settings generated successfully!');
+          return;
+        } catch (error) {
+          console.warn('AI generation failed, using offline presets', error);
         }
-      } else {
-        Alert.alert('Error', 'Failed to generate settings. Please try again.');
-        console.error(error);
       }
+
+      const result = generateOffline();
+      const { name, processor, screenSize, refreshRate } = result.deviceInfo;
+      const summary = `Settings for ${name} (${processor} processor, ${screenSize} screen, ${refreshRate}Hz display)`;
+      showResult(
+        result.settings,
+        useAI ? `[Offline Mode] ${summary}` : summary,
+        useAI ? [...result.tips, '⚠️ Generated offline because the AI request failed'] : result.tips
+      );
+      notify('Success', useAI ? 'Generated using offline mode (AI unavailable)' : 'Sensitivity settings generated successfully!');
     } finally {
       setIsGenerating(false);
     }
@@ -152,7 +135,7 @@ const SensitivityScreen = () => {
         <Card.Content>
           <Title style={styles.title}>AI Sensitivity Generator</Title>
           <Text style={styles.subtitle}>
-            Get personalized sensitivity settings powered by AI
+            Settings for your device, playstyle and control setup
           </Text>
 
           {/* Detected Device Info */}
@@ -169,16 +152,21 @@ const SensitivityScreen = () => {
           <View style={styles.aiToggleContainer}>
             <View style={styles.aiToggleLeft}>
               <Icon name={useAI ? 'robot' : 'cog'} size={24} color={useAI ? '#ff6b35' : '#888'} />
-              <View>
+              <View style={styles.aiToggleText}>
                 <Text style={styles.aiToggleLabel}>{useAI ? 'AI Mode' : 'Offline Mode'}</Text>
                 <Text style={styles.aiToggleSubtext}>
-                  {useAI ? 'Uses Gemini AI for smart generation' : 'Device-based presets, no internet needed'}
+                  {useAI
+                    ? 'Uses Gemini to generate settings'
+                    : aiAvailable
+                      ? 'Device-based presets, no internet needed'
+                      : 'Device-based presets. Add an API key to use AI mode'}
                 </Text>
               </View>
             </View>
             <Switch
               value={Boolean(useAI)}
               onValueChange={(value) => setUseAI(Boolean(value))}
+              disabled={!aiAvailable}
               color="#ff6b35"
             />
           </View>
@@ -281,24 +269,6 @@ const SensitivityScreen = () => {
       {/* Generated Settings */}
       {generatedSettings && (
         <>
-          {/* Sensitivity Code */}
-          {sensitivityCode && (
-            <Card style={[styles.card, styles.codeCard]}>
-              <Card.Content>
-                <View style={styles.codeHeader}>
-                  <Icon name="qrcode" size={24} color="#ff6b35" />
-                  <Title style={styles.codeTitle}>Sensitivity Code</Title>
-                </View>
-                <Surface style={styles.codeBox} elevation={2}>
-                  <Text style={styles.codeText}>{sensitivityCode}</Text>
-                </Surface>
-                <Text style={styles.codeHint}>
-                  Save this code to share your settings with friends
-                </Text>
-              </Card.Content>
-            </Card>
-          )}
-
           <Card style={styles.card}>
             <Card.Content>
               <Title style={styles.resultTitle}>
@@ -442,9 +412,13 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   aiToggleLeft: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+  },
+  aiToggleText: {
+    flexShrink: 1,
   },
   aiToggleLabel: {
     fontSize: 16,
@@ -488,39 +462,6 @@ const styles = StyleSheet.create({
   generateButton: {
     marginTop: 20,
     paddingVertical: 6,
-  },
-  codeCard: {
-    borderColor: '#ff6b35',
-    borderWidth: 1,
-  },
-  codeHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  codeTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginLeft: 10,
-  },
-  codeBox: {
-    backgroundColor: '#1a1a2e',
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  codeText: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#ff6b35',
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-    letterSpacing: 2,
-  },
-  codeHint: {
-    fontSize: 12,
-    opacity: 0.7,
-    textAlign: 'center',
-    marginTop: 10,
   },
   resultTitle: {
     fontSize: 20,

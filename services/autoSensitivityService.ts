@@ -1,5 +1,5 @@
 // Auto Sensitivity Generator Service
-// Based on MK-PUBG-Mobile-Tool approach - device-specific optimization
+// Offline, rule-based: a preset for the device class, scaled by playstyle and controls.
 
 import { SensitivitySettings } from '../types';
 
@@ -271,29 +271,38 @@ const deviceDatabase: Record<string, DeviceProfile> = {
   'pixel 7': { name: 'Pixel 7', screenSize: 'medium', processor: 'high', gyroQuality: 'excellent', refreshRate: 90 },
 };
 
+// Split a model name into words, dropping brand words that people add or omit.
+const toWords = (model: string): string[] =>
+  model
+    .toLowerCase()
+    .split(/[^a-z0-9.+]+/)
+    .filter((word) => word && !['apple', 'samsung', 'galaxy'].includes(word));
+
+// True when every word of `key` appears in `words`, in order and next to each other.
+const containsPhrase = (words: string[], key: string[]): boolean =>
+  words.some((_, start) => key.every((word, i) => words[start + i] === word));
+
+// Longest keys first, so "s23 ultra" wins over "s23".
+const deviceKeys = Object.entries(deviceDatabase)
+  .map(([name, profile]) => ({ words: toWords(name), profile }))
+  .sort((a, b) => b.words.length - a.words.length);
+
 // Detect device profile from model name
 const detectDeviceProfile = (deviceModel: string): DeviceProfile => {
-  const normalizedModel = deviceModel.toLowerCase().trim();
+  const words = toWords(deviceModel);
 
-  // Try exact match first
-  if (deviceDatabase[normalizedModel]) {
-    return deviceDatabase[normalizedModel];
+  const known = deviceKeys.find((entry) => containsPhrase(words, entry.words));
+  if (known) {
+    return known.profile;
   }
 
-  // Try partial match
-  for (const [key, profile] of Object.entries(deviceDatabase)) {
-    if (normalizedModel.includes(key) || key.includes(normalizedModel)) {
-      return profile;
-    }
-  }
-
-  // Default profile based on keywords
-  if (normalizedModel.includes('pro') || normalizedModel.includes('ultra') || normalizedModel.includes('max')) {
-    return { name: deviceModel, screenSize: 'large', processor: 'high', gyroQuality: 'excellent', refreshRate: 120 };
-  }
-
-  if (normalizedModel.includes('ipad') || normalizedModel.includes('tablet') || normalizedModel.includes('tab')) {
+  // Check for tablets first: many of them are also called "Pro" or "Ultra"
+  if (words.some((word) => ['ipad', 'tablet', 'tab', 'pad'].includes(word))) {
     return { name: deviceModel, screenSize: 'tablet', processor: 'mid', gyroQuality: 'good', refreshRate: 60 };
+  }
+
+  if (words.some((word) => ['pro', 'ultra', 'max'].includes(word))) {
+    return { name: deviceModel, screenSize: 'large', processor: 'high', gyroQuality: 'excellent', refreshRate: 120 };
   }
 
   // Default mid-range profile
@@ -321,22 +330,6 @@ const getBasePreset = (profile: DeviceProfile) => {
 // Apply multiplier to sensitivity values
 const applyMultiplier = (value: number, multiplier: number): number => {
   return Math.round(Math.min(300, Math.max(1, value * multiplier)));
-};
-
-// Generate sensitivity code (similar to BGMI format)
-export const generateSensitivityCode = (settings: SensitivitySettings): string => {
-  const values = [
-    settings.camera.freeLook,
-    settings.camera.redDot,
-    settings.camera.twoX,
-    settings.camera.fourX,
-    settings.adsCamera.redDot,
-  ];
-
-  const sum = values.reduce((a, b) => a + b, 0);
-  const hash = Math.floor((sum * 7919) % 10000);
-
-  return `${hash.toString().padStart(4, '0')}-${settings.camera.redDot.toString().padStart(4, '0')}-${settings.camera.fourX.toString().padStart(4, '0')}-${settings.adsCamera.redDot.toString().padStart(4, '0')}-${Math.floor(Math.random() * 999).toString().padStart(3, '0')}`;
 };
 
 // Main auto-sensitivity generator function

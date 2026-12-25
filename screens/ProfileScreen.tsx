@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   StyleSheet,
-  Alert,
 } from 'react-native';
 import {
   Text,
@@ -21,11 +20,12 @@ import {
 } from 'react-native-paper';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useStore } from '../store/useStore';
+import { notify } from '../utils/notify';
 import { UserProfile } from '../types';
 
 const ProfileScreen = () => {
   const theme = useTheme();
-  const { userProfile, setUserProfile, isDarkMode, toggleTheme } = useStore();
+  const { userProfile, setUserProfile, isDarkMode, toggleTheme, generationCount } = useStore();
   const darkMode = Boolean(isDarkMode);
 
   const [isEditing, setIsEditing] = useState(false);
@@ -43,7 +43,7 @@ const ProfileScreen = () => {
 
   const handleSaveProfile = () => {
     if (!username.trim() || !deviceModel.trim()) {
-      Alert.alert('Error', 'Please fill in all required fields');
+      notify('Error', 'Please fill in all required fields');
       return;
     }
 
@@ -59,14 +59,26 @@ const ProfileScreen = () => {
 
     setUserProfile(profile);
     setIsEditing(false);
-    Alert.alert('Success', 'Profile updated successfully!');
+    notify('Success', 'Profile updated successfully!');
+  };
+
+  // Reload the form from the saved profile so that Cancel discards edits.
+  const toggleEditing = () => {
+    if (!isEditing) {
+      setUsername(userProfile?.username || '');
+      setDeviceModel(userProfile?.deviceModel || '');
+      setPlaystyle(userProfile?.playstyle || 'Balanced');
+      setControlSetup(userProfile?.controlSetup || '4-finger');
+      setGyroscopeEnabled(Boolean(userProfile?.gyroscopeEnabled));
+    }
+    setIsEditing(!isEditing);
   };
 
   const stats = [
     {
       icon: 'chart-line',
       label: 'Settings Generated',
-      value: userProfile?.savedSettings.length || 0,
+      value: generationCount,
       color: '#4caf50',
     },
     {
@@ -95,7 +107,7 @@ const ProfileScreen = () => {
       <Surface style={styles.header} elevation={2}>
         <Avatar.Text
           size={80}
-          label={username.substring(0, 2).toUpperCase() || 'U'}
+          label={userProfile?.username.substring(0, 2).toUpperCase() || 'U'}
           style={styles.avatar}
           color="#fff"
         />
@@ -104,7 +116,7 @@ const ProfileScreen = () => {
         </Title>
         <Button
           mode="outlined"
-          onPress={() => setIsEditing(!isEditing)}
+          onPress={toggleEditing}
           icon={isEditing ? 'close' : 'pencil'}
           style={styles.editButton}
         >
@@ -216,18 +228,6 @@ const ProfileScreen = () => {
                 <Switch value={darkMode} onValueChange={() => toggleTheme()} color="#ff6b35" />
               </View>
 
-              <Divider style={styles.divider} />
-
-              <View style={styles.settingRow}>
-                <View style={styles.settingInfo}>
-                  <Icon name="bell" size={24} color="#4caf50" />
-                  <View style={styles.settingText}>
-                    <Text style={styles.settingLabel}>Notifications</Text>
-                    <Text style={styles.settingDescription}>Get updates</Text>
-                  </View>
-                </View>
-                <Switch value={false} disabled={true} color="#4caf50" />
-              </View>
             </Card.Content>
           </Card>
 
@@ -244,29 +244,6 @@ const ProfileScreen = () => {
                 </View>
               </View>
 
-              <View style={styles.aboutItem}>
-                <Icon name="star" size={20} color="#f7b731" />
-                <View style={styles.aboutText}>
-                  <Text style={styles.aboutLabel}>Rate Us</Text>
-                  <Text style={styles.aboutValue}>Help us improve</Text>
-                </View>
-              </View>
-
-              <View style={styles.aboutItem}>
-                <Icon name="shield-check" size={20} color="#4caf50" />
-                <View style={styles.aboutText}>
-                  <Text style={styles.aboutLabel}>Privacy Policy</Text>
-                  <Text style={styles.aboutValue}>View our policy</Text>
-                </View>
-              </View>
-
-              <View style={styles.aboutItem}>
-                <Icon name="help-circle" size={20} color="#9c27b0" />
-                <View style={styles.aboutText}>
-                  <Text style={styles.aboutLabel}>Support</Text>
-                  <Text style={styles.aboutValue}>Get help</Text>
-                </View>
-              </View>
             </Card.Content>
           </Card>
 

@@ -1,9 +1,10 @@
 import { ProPlayerSettings } from '../types';
 
+// Sample presets shown under player names. Nobody has confirmed these values with
+// the players, and the UI says so.
 export const proPlayerSettings: Record<string, ProPlayerSettings> = {
   Jonathan: {
     name: 'Jonathan',
-    sensitivityCode: '7120-0815-5403-4938-964',
     camera_sensitivity: '100%',
     ADS_sensitivity: '100%',
     gyroScope: 'Always On',
@@ -25,7 +26,6 @@ export const proPlayerSettings: Record<string, ProPlayerSettings> = {
   },
   Scout: {
     name: 'Scout',
-    sensitivityCode: '7382-4920-1836-5521-940',
     camera_sensitivity: '120%',
     ADS_sensitivity: '110%',
     gyroScope: 'Scope On',
@@ -47,7 +47,6 @@ export const proPlayerSettings: Record<string, ProPlayerSettings> = {
   },
   Mortal: {
     name: 'Mortal',
-    sensitivityCode: '6745-2893-1067-4532-817',
     camera_sensitivity: '95%',
     ADS_sensitivity: '95%',
     gyroScope: 'Always On',
@@ -69,7 +68,6 @@ export const proPlayerSettings: Record<string, ProPlayerSettings> = {
   },
   ClutchGod: {
     name: 'ClutchGod',
-    sensitivityCode: '7890-3421-5678-9012-345',
     camera_sensitivity: '130%',
     ADS_sensitivity: '115%',
     gyroScope: 'Scope On',
@@ -91,7 +89,6 @@ export const proPlayerSettings: Record<string, ProPlayerSettings> = {
   },
   iFerg: {
     name: 'iFerg',
-    sensitivityCode: '6892-0715-2483-3678-921',
     camera_sensitivity: '110%',
     ADS_sensitivity: '95%',
     gyroScope: 'Always On',

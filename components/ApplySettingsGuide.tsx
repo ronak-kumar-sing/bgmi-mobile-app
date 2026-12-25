@@ -4,7 +4,6 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   Share,
 } from 'react-native';
 import {
@@ -20,13 +19,13 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as Clipboard from 'expo-clipboard';
 import { SensitivitySettings, GFXSettings } from '../types';
 import {
-  generateBGMISensitivityCode,
   copySensitivityToClipboard,
   copyGFXSettingsToClipboard,
   getSensitivityInstructions,
   getGFXInstructions,
   generateShareableSettings,
 } from '../services/settingsApplicationService';
+import { notify } from '../utils/notify';
 
 interface ApplySettingsGuideProps {
   sensitivitySettings?: SensitivitySettings | null;
@@ -43,30 +42,17 @@ const ApplySettingsGuide: React.FC<ApplySettingsGuideProps> = ({
   const [activeTab, setActiveTab] = useState<'sensitivity' | 'gfx'>('sensitivity');
   const [copiedItem, setCopiedItem] = useState<string | null>(null);
 
-  const sensitivityCode = sensitivitySettings
-    ? generateBGMISensitivityCode(sensitivitySettings)
-    : null;
-
-  const handleCopyCode = async () => {
-    if (sensitivityCode) {
-      await Clipboard.setStringAsync(sensitivityCode);
-      setCopiedItem('code');
-      setTimeout(() => setCopiedItem(null), 2000);
-      Alert.alert('Copied!', 'Sensitivity code copied to clipboard');
-    }
-  };
-
   const handleCopyAllSettings = async () => {
     if (activeTab === 'sensitivity' && sensitivitySettings) {
       await copySensitivityToClipboard(sensitivitySettings);
       setCopiedItem('all');
       setTimeout(() => setCopiedItem(null), 2000);
-      Alert.alert('Copied!', 'All sensitivity settings copied to clipboard');
+      notify('Copied!', 'All sensitivity settings copied to clipboard');
     } else if (activeTab === 'gfx' && gfxSettings) {
       await copyGFXSettingsToClipboard(gfxSettings);
       setCopiedItem('all');
       setTimeout(() => setCopiedItem(null), 2000);
-      Alert.alert('Copied!', 'GFX settings copied to clipboard');
+      notify('Copied!', 'GFX settings copied to clipboard');
     }
   };
 
@@ -167,40 +153,6 @@ const ApplySettingsGuide: React.FC<ApplySettingsGuideProps> = ({
       {/* Sensitivity Tab Content */}
       {activeTab === 'sensitivity' && sensitivitySettings && (
         <>
-          {/* Sensitivity Code */}
-          <Card style={styles.codeCard}>
-            <Card.Content>
-              <View style={styles.codeHeader}>
-                <Icon name="qrcode" size={24} color="#ff6b35" />
-                <Text style={styles.codeTitle}>Sensitivity Code</Text>
-              </View>
-              <Surface style={styles.codeBox} elevation={2}>
-                <Text style={styles.codeText}>{sensitivityCode}</Text>
-              </Surface>
-              <View style={styles.codeActions}>
-                <Button
-                  mode="contained"
-                  icon="content-copy"
-                  onPress={handleCopyCode}
-                  style={styles.codeButton}
-                  buttonColor="#ff6b35"
-                  compact
-                >
-                  Copy Code
-                </Button>
-                <Button
-                  mode="outlined"
-                  icon="share-variant"
-                  onPress={handleShare}
-                  style={styles.codeButton}
-                  compact
-                >
-                  Share
-                </Button>
-              </View>
-            </Card.Content>
-          </Card>
-
           {/* Quick Copy Values */}
           <Card style={styles.valuesCard}>
             <Card.Content>
@@ -386,6 +338,16 @@ const ApplySettingsGuide: React.FC<ApplySettingsGuideProps> = ({
           Copy All Sensitivity Settings
         </Button>
       )}
+      {activeTab === 'sensitivity' && sensitivitySettings && (
+        <Button
+          mode="outlined"
+          icon="share-variant"
+          onPress={handleShare}
+          style={styles.shareButton}
+        >
+          Share
+        </Button>
+      )}
 
       <View style={styles.bottomSpace} />
     </ScrollView>
@@ -443,44 +405,6 @@ const styles = StyleSheet.create({
   activeTabText: {
     color: '#fff',
     fontWeight: 'bold',
-  },
-  codeCard: {
-    marginBottom: 15,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#ff6b35',
-  },
-  codeHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  codeTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginLeft: 10,
-  },
-  codeBox: {
-    backgroundColor: '#1a1a2e',
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  codeText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#ff6b35',
-    letterSpacing: 1,
-    fontFamily: 'monospace',
-  },
-  codeActions: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  codeButton: {
-    flex: 1,
   },
   valuesCard: {
     marginBottom: 15,
@@ -598,6 +522,9 @@ const styles = StyleSheet.create({
   },
   copyAllButton: {
     marginTop: 15,
+  },
+  shareButton: {
+    marginTop: 10,
   },
   copyAllButtonBottom: {
     marginTop: 10,

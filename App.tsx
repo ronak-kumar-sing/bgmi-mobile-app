@@ -14,6 +14,7 @@ import SensitivityScreen from './screens/SensitivityScreen';
 import GFXToolScreen from './screens/GFXToolScreen';
 import ProSettingsScreen from './screens/ProSettingsScreen';
 import ProfileScreen from './screens/ProfileScreen';
+import WeaponCombosScreen from './screens/WeaponCombosScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -119,8 +120,14 @@ export default function App() {
             <Tab.Screen name="Home" component={HomeScreen} />
             <Tab.Screen name="Sensitivity" component={SensitivityScreen} />
             <Tab.Screen name="GFX" component={GFXToolScreen} />
-            <Tab.Screen name="Pro Settings" component={ProSettingsScreen} />
+            <Tab.Screen name="Pro Settings" component={ProSettingsScreen} options={{ title: 'Presets' }} />
             <Tab.Screen name="Profile" component={ProfileScreen} />
+            {/* Opened from the Home screen, so it has no button in the tab bar. */}
+            <Tab.Screen
+              name="Weapon Combos"
+              component={WeaponCombosScreen}
+              options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }}
+            />
           </Tab.Navigator>
         </NavigationContainer>
       </PaperProvider>

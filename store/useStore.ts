@@ -34,6 +34,7 @@ interface AppState {
   // Sensitivity Settings
   currentSensitivity: SensitivitySettings | null;
   setCurrentSensitivity: (settings: SensitivitySettings) => void;
+  generationCount: number;
 
   // GFX Settings
   gfxSettings: GFXSettings;
@@ -56,6 +57,7 @@ export const useStore = create<AppState>((set, get) => ({
   // Initial State
   userProfile: null,
   currentSensitivity: null,
+  generationCount: 0,
   gfxSettings: {
     graphicsQuality: 'HD',
     fps: '60',
@@ -73,7 +75,10 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   setCurrentSensitivity: (settings) => {
-    set({ currentSensitivity: settings });
+    set((state) => ({
+      currentSensitivity: settings,
+      generationCount: state.generationCount + 1,
+    }));
     get().saveToStorage();
   },
 
@@ -92,11 +97,12 @@ export const useStore = create<AppState>((set, get) => ({
   // Persistence
   loadFromStorage: async () => {
     try {
-      const [userProfileData, sensitivityData, gfxData, themeData] = await Promise.all([
+      const [userProfileData, sensitivityData, gfxData, themeData, countData] = await Promise.all([
         AsyncStorage.getItem('userProfile'),
         AsyncStorage.getItem('currentSensitivity'),
         AsyncStorage.getItem('gfxSettings'),
         AsyncStorage.getItem('isDarkMode'),
+        AsyncStorage.getItem('generationCount'),
       ]);
 
       const defaultGfxSettings: GFXSettings = {
@@ -129,6 +135,7 @@ export const useStore = create<AppState>((set, get) => ({
         userProfile: parsedUserProfile,
         currentSensitivity: safeJSONParse<SensitivitySettings | null>(sensitivityData, null),
         gfxSettings: parsedGfxSettings,
+        generationCount: safeJSONParse<number>(countData, 0),
         isDarkMode: parseBoolean(themeData, true),
       });
     } catch (error) {
@@ -144,6 +151,7 @@ export const useStore = create<AppState>((set, get) => ({
         AsyncStorage.setItem('currentSensitivity', JSON.stringify(state.currentSensitivity)),
         AsyncStorage.setItem('gfxSettings', JSON.stringify(state.gfxSettings)),
         AsyncStorage.setItem('isDarkMode', JSON.stringify(state.isDarkMode)),
+        AsyncStorage.setItem('generationCount', JSON.stringify(state.generationCount)),
       ]);
     } catch (error) {
       console.error('Error saving to storage:', error);

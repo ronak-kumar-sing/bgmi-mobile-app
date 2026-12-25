@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   StyleSheet,
-  Alert,
   Modal,
 } from 'react-native';
 import {
@@ -23,6 +22,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useStore } from '../store/useStore';
 import { GFXSettings } from '../types';
 import ApplySettingsGuide from '../components/ApplySettingsGuide';
+import { notify } from '../utils/notify';
 
 const GFXToolScreen = () => {
   const theme = useTheme();
@@ -58,10 +58,9 @@ const GFXToolScreen = () => {
 
     setGFXSettings(newSettings);
 
-    Alert.alert(
-      'Settings Applied',
-      'GFX settings have been saved. Please restart BGMI to apply changes.\n\n⚠️ Note: Some features may require root access.',
-      [{ text: 'OK' }]
+    notify(
+      'Settings Saved',
+      'Now set the same options in BGMI under Settings > Graphics.'
     );
   };
 
@@ -92,14 +91,9 @@ const GFXToolScreen = () => {
             <Icon name="image-filter-hdr" size={24} /> GFX Tool
           </Title>
           <Paragraph style={styles.subtitle}>
-            Unlock ultra graphics and high FPS for better gaming experience
+            Pick your graphics settings, then set them in BGMI. This app does not
+            modify the game.
           </Paragraph>
-          <Surface style={styles.warningBox} elevation={1}>
-            <Icon name="alert" size={20} color="#ff9800" />
-            <Text style={styles.warningText}>
-              Some features may require root access. Use at your own risk.
-            </Text>
-          </Surface>
         </Card.Content>
       </Card>
 
@@ -307,19 +301,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     opacity: 0.7,
     marginBottom: 15,
-  },
-  warningBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: '#fff3e0',
-  },
-  warningText: {
-    marginLeft: 10,
-    flex: 1,
-    fontSize: 12,
-    color: '#e65100',
   },
   sectionTitle: {
     fontSize: 18,

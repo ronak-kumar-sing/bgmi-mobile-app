@@ -4,78 +4,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { SensitivitySettings, GFXSettings } from '../types';
 
-// BGMI Package identifiers
-export const BGMI_PACKAGES = {
-  BGMI: 'com.pubg.imobile',
-  PUBG_GLOBAL: 'com.tencent.ig',
-  PUBG_KR: 'com.pubg.krmobile',
-  PUBG_TW: 'com.rekoo.pubgm',
-  PUBG_VN: 'com.vng.pubgmobile',
-};
-
-// Sensitivity code generation (matches BGMI's format)
-export const generateBGMISensitivityCode = (settings: SensitivitySettings): string => {
-  // BGMI sensitivity codes are 7-segment codes
-  // Format: XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX
-
-  // Encode camera sensitivity values
-  const cameraValues = [
-    settings.camera.freeLook,
-    settings.camera.noScope,
-    settings.camera.redDot,
-    settings.camera.twoX,
-    settings.camera.threeX,
-    settings.camera.fourX,
-    settings.camera.sixX,
-    settings.camera.eightX,
-  ];
-
-  // Encode ADS sensitivity values
-  const adsValues = [
-    settings.adsCamera.noScope,
-    settings.adsCamera.redDot,
-    settings.adsCamera.twoX,
-    settings.adsCamera.threeX,
-    settings.adsCamera.fourX,
-    settings.adsCamera.sixX,
-    settings.adsCamera.eightX,
-  ];
-
-  // Encode gyroscope values
-  const gyroValues = settings.gyroscope.enabled ? [
-    settings.gyroscope.noScope,
-    settings.gyroscope.redDot,
-    settings.gyroscope.twoX,
-    settings.gyroscope.threeX,
-    settings.gyroscope.fourX,
-    settings.gyroscope.sixX,
-    settings.gyroscope.eightX,
-  ] : [0, 0, 0, 0, 0, 0, 0];
-
-  // Create checksum
-  const allValues = [...cameraValues, ...adsValues, ...gyroValues];
-  const checksum = allValues.reduce((sum, val) => sum + val, 0) % 10000;
-
-  // Generate code segments
-  const segments = [
-    checksum.toString().padStart(4, '0'),
-    encodeValuePair(cameraValues[2], cameraValues[3]), // RedDot, 2x
-    encodeValuePair(cameraValues[4], cameraValues[5]), // 3x, 4x
-    encodeValuePair(adsValues[1], adsValues[2]),       // ADS RedDot, 2x
-    encodeValuePair(adsValues[3], adsValues[4]),       // ADS 3x, 4x
-    encodeValuePair(gyroValues[1], gyroValues[2]),     // Gyro RedDot, 2x
-    Math.floor(Math.random() * 10000).toString().padStart(4, '0'), // Random verification
-  ];
-
-  return segments.join('-');
-};
-
-// Helper function to encode two values into a 4-digit segment
-const encodeValuePair = (val1: number, val2: number): string => {
-  const encoded = ((val1 % 100) * 100 + (val2 % 100));
-  return encoded.toString().padStart(4, '0');
-};
-
 // Copy sensitivity settings to clipboard as formatted text
 export const copySensitivityToClipboard = async (settings: SensitivitySettings): Promise<void> => {
   const text = `
@@ -164,89 +92,16 @@ export const getGFXInstructions = (): string[] => {
   ];
 };
 
-// Get recommended GFX settings based on device
-export const getRecommendedGFX = (deviceTier: 'low' | 'mid' | 'high' | 'flagship'): GFXSettings => {
-  const recommendations: Record<string, GFXSettings> = {
-    low: {
-      graphicsQuality: 'Smooth',
-      fps: '30',
-      style: 'Colorful',
-      antiAliasing: false,
-      shadowQuality: 'Off',
-    },
-    mid: {
-      graphicsQuality: 'Balanced',
-      fps: '60',
-      style: 'Colorful',
-      antiAliasing: false,
-      shadowQuality: 'Low',
-    },
-    high: {
-      graphicsQuality: 'HD',
-      fps: '60',
-      style: 'Colorful',
-      antiAliasing: true,
-      shadowQuality: 'Medium',
-    },
-    flagship: {
-      graphicsQuality: 'HDR',
-      fps: '90',
-      style: 'Realistic',
-      antiAliasing: true,
-      shadowQuality: 'High',
-    },
-  };
-
-  return recommendations[deviceTier] || recommendations.mid;
-};
-
-// Generate shareable settings link/text
+// Generate shareable settings text
 export const generateShareableSettings = (
   settings: SensitivitySettings,
   playerName: string = 'Player'
 ): string => {
-  const code = generateBGMISensitivityCode(settings);
-
   return `🎮 ${playerName}'s BGMI Sensitivity Settings
-
-📱 Sensitivity Code: ${code}
 
 📷 Camera: RD:${settings.camera.redDot} | 2x:${settings.camera.twoX} | 4x:${settings.camera.fourX}
 🎯 ADS: RD:${settings.adsCamera.redDot} | 2x:${settings.adsCamera.twoX} | 4x:${settings.adsCamera.fourX}
 ${settings.gyroscope.enabled ? `🔄 Gyro: RD:${settings.gyroscope.redDot} | 2x:${settings.gyroscope.twoX} | 4x:${settings.gyroscope.fourX}` : '🔄 Gyro: OFF'}
 
 ⬇️ Get BGMI Pro Tool for personalized settings!`;
-};
-
-// Check if BGMI is installed (for future implementation)
-export const checkBGMIInstalled = async (): Promise<boolean> => {
-  // This would require native module implementation
-  // For now, return true as we can't check from React Native directly
-  return true;
-};
-
-// Open BGMI (for future implementation with deep linking)
-export const openBGMI = async (): Promise<boolean> => {
-  // Deep link URL for BGMI (if supported)
-  // This would require Linking from react-native
-  try {
-    // const Linking = require('react-native').Linking;
-    // await Linking.openURL('pubgmobile://');
-    return false; // Not implemented yet
-  } catch {
-    return false;
-  }
-};
-
-export default {
-  generateBGMISensitivityCode,
-  copySensitivityToClipboard,
-  copyGFXSettingsToClipboard,
-  getSensitivityInstructions,
-  getGFXInstructions,
-  getRecommendedGFX,
-  generateShareableSettings,
-  checkBGMIInstalled,
-  openBGMI,
-  BGMI_PACKAGES,
 };
